@@ -31,3 +31,11 @@ mvn clean package
 cd target
 java -jar consortium.jar
 ```
+
+`mvn clean package` runs the test suite; see [testing](docs/testing.md).
+
+## Docs
+
+- [Mortgage](docs/mortgage.md): mortgaging and lifting mortgages on streets, railroads and utilities
+- [Testing](docs/testing.md): running the suite and writing cases
+- [Issues](docs/issues/): known defects, one per file

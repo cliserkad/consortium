@@ -12,8 +12,6 @@ public class Player implements Serializable {
 
 	public static final String[] PLAYER_ICONS = { "🎩", "🐈", "💰", "👽", "😎", "🤠" };
 
-	private static int numPlayers = 0;
-
 	private int remainingJailTurns;
 	private int money;
 	private boolean isBankrupt;
@@ -22,10 +20,10 @@ public class Player implements Serializable {
 	private BoardPosition position;
 	public transient final GameClient controller;
 
-	public Player(GameClient controller, int initialMoney) {
+	public Player(GameClient controller, int initialMoney, int playerIndex) {
 		position = BoardPosition.GO;
 		money = initialMoney;
-		playerIndex = numPlayers++;
+		this.playerIndex = playerIndex;
 		this.controller = controller;
 		isBankrupt = false;
 		remainingJailTurns = 0;

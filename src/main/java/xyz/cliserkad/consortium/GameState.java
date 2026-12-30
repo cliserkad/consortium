@@ -51,7 +51,7 @@ public class GameState implements Serializable {
 
 		players = new Player[clients.size()];
 		for(int i = 0; i < clients.size(); i++)
-			players[i] = new Player(clients.get(i), config.initialMoney);
+			players[i] = new Player(clients.get(i), config.initialMoney, i);
 
 		for(Player player : players) {
 			player.setPosition(BoardPosition.GO, this);
@@ -163,31 +163,14 @@ public class GameState implements Serializable {
 				broadcast(getCurrentPlayer().getIcon() + " has declared bankruptcy");
 				System.out.println("Players remaining: " + Arrays.toString(players));
 				return; // end the turn loop forcefully
-			} else if(response instanceof ImprovePropertyAction improveProperty) {
-				BoardElement element = getBoardElement(improveProperty.position());
-				if(element.position.logic instanceof StandardLogic logic) {
+			} else if(response instanceof ImprovePropertyAction improveAction) {
+				BoardElement element = getBoardElement(improveAction.position());
+				if(element.position.logic instanceof Purchasable purchasable) {
 					if(element.owner == getCurrentPlayer()) {
-						if(improveProperty.isPositive()) {
-							if(isEntireGroupOwned(element.position) && element.improvementAmt < MAX_IMPROVEMENT && getCurrentPlayer().getMoney() >= logic.costPerHouse) {
-								getCurrentPlayer().addMoney(-logic.costPerHouse);
-								element.improvementAmt++;
-								broadcast(getCurrentPlayer().getIcon() + " improved " + element.position.niceName + " for $" + logic.costPerHouse);
-							} else {
-								getCurrentPlayer().controller.sendMessage("You cannot improve " + element.position.niceName);
-							}
-						} else {
-							if(element.improvementAmt > MORTGAGE_IMPROVEMENT_AMOUNT + 1) {
-								getCurrentPlayer().addMoney(logic.costPerHouse / IMPROVEMENT_REFUND_DIVISOR);
-								element.improvementAmt--;
-								broadcast(getCurrentPlayer().getIcon() + " downgraded " + element.position.niceName + " for $" + (logic.costPerHouse / IMPROVEMENT_REFUND_DIVISOR));
-							} else if(element.improvementAmt == MORTGAGE_IMPROVEMENT_AMOUNT + 1) {
-								getCurrentPlayer().addMoney(logic.cost / IMPROVEMENT_REFUND_DIVISOR);
-								element.improvementAmt--;
-								broadcast(getCurrentPlayer().getIcon() + " mortgaged " + element.position.niceName + " for $" + (logic.cost / IMPROVEMENT_REFUND_DIVISOR));
-							} else {
-								getCurrentPlayer().controller.sendMessage("You cannot degrade " + element.position.niceName);
-							}
-						}
+						if(improveAction.isPositive())
+							improveProperty(element, purchasable);
+						else
+							degradeProperty(element, purchasable);
 					} else {
 						getCurrentPlayer().controller.sendMessage("You do not own " + element.position.niceName);
 					}
@@ -201,6 +184,46 @@ public class GameState implements Serializable {
 					getCurrentPlayer().controller.sendMessage("Invalid action, " + response.getClass().getSimpleName());
 			}
 		} while(getCurrentPlayer().getMoney() < 0 || !(response instanceof EndTurnAction));
+	}
+
+	/**
+	 * Lifts the mortgage on, or builds a house on, a property the current player owns
+	 */
+	private void improveProperty(BoardElement element, Purchasable purchasable) {
+		final Player player = getCurrentPlayer();
+		if(element.isMortgaged()) {
+			if(player.getMoney() >= purchasable.liftMortgageCost()) {
+				player.addMoney(-purchasable.liftMortgageCost());
+				element.improvementAmt = 0;
+				broadcast(player.getIcon() + " lifted the mortgage on " + element.position.niceName + " for $" + purchasable.liftMortgageCost());
+			} else {
+				player.controller.sendMessage("You cannot lift the mortgage on " + element.position.niceName);
+			}
+		} else if(element.position.logic instanceof StandardLogic logic && isEntireGroupOwned(element.position) && !isGroupMortgaged(element.position) && element.improvementAmt < MAX_IMPROVEMENT && player.getMoney() >= logic.costPerHouse) {
+			player.addMoney(-logic.costPerHouse);
+			element.improvementAmt++;
+			broadcast(player.getIcon() + " improved " + element.position.niceName + " for $" + logic.costPerHouse);
+		} else {
+			player.controller.sendMessage("You cannot improve " + element.position.niceName);
+		}
+	}
+
+	/**
+	 * Sells a house from, or mortgages, a property the current player owns
+	 */
+	private void degradeProperty(BoardElement element, Purchasable purchasable) {
+		final Player player = getCurrentPlayer();
+		if(element.position.logic instanceof StandardLogic logic && element.improvementAmt > 0) {
+			player.addMoney(logic.costPerHouse / IMPROVEMENT_REFUND_DIVISOR);
+			element.improvementAmt--;
+			broadcast(player.getIcon() + " downgraded " + element.position.niceName + " for $" + (logic.costPerHouse / IMPROVEMENT_REFUND_DIVISOR));
+		} else if(element.improvementAmt == 0) {
+			player.addMoney(purchasable.mortgageValue());
+			element.improvementAmt = MORTGAGE_IMPROVEMENT_AMOUNT;
+			broadcast(player.getIcon() + " mortgaged " + element.position.niceName + " for $" + purchasable.mortgageValue());
+		} else {
+			player.controller.sendMessage("You cannot degrade " + element.position.niceName);
+		}
 	}
 
 	public int nextCommunityCard() {
@@ -222,9 +245,9 @@ public class GameState implements Serializable {
 			player.setPosition(player.getPosition().next(), this);
 		}
 		if(spaces > 0) {
-			broadcast(player.getIcon() + " rolled a " + spaces + " and landed on " + player.getPosition().niceName);
+			broadcast(player.getIcon() + " rolled a " + spaces + " and moved to " + player.getPosition().niceName);
 		} else {
-			broadcast(player.getIcon() + " landed on " + player.getPosition().niceName);
+			broadcast(player.getIcon() + " moved to " + player.getPosition().niceName);
 		}
 		broadcast(player.getPosition().logic.onLand(player, this));
 		updatePlayers();
@@ -388,7 +411,7 @@ public class GameState implements Serializable {
 	}
 
 	public Duo<Integer, Integer> rollDice() {
-		lastRoll = new Duo<>(RANDOM.nextInt(DICE_MIN, DICE_MAX), RANDOM.nextInt(DICE_MIN, DICE_MAX));
+		lastRoll = config.dice.roll();
 		return lastRoll;
 	}
 
@@ -417,6 +440,18 @@ public class GameState implements Serializable {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * @return true if any property in the colour group of queryPosition is mortgaged
+	 */
+	public boolean isGroupMortgaged(BoardPosition queryPosition) {
+		for(BoardPosition position : queryPosition.colorGroup()) {
+			if(getBoardElement(position).isMortgaged()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
