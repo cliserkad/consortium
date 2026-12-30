@@ -14,7 +14,7 @@ mvn verify           # cases + spotless:check
 
 ## Harness
 
-Game rule cases drive the real turn flow through the public `GameState.nextTurn()`; no private method is opened for tests. `RandomDiceTest` calls `RandomDice` directly, because those cases replace it with `TestDice`.
+Game rule cases drive the real turn flow through the public `GameState.nextTurn()`; no private method is opened for tests. `RandomDiceTest` calls `RandomDice` directly, because those cases replace it with `TestDice`. `HouseRulesTest` reads `GameConfig` with Gson as the server reads `game-config.json`, and plays no turn.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ flowchart LR
 
 ## Writing a case
 
-1. Build a `GameConfig`, set `initialMoney` and `dice = new TestDice(rolls…)`
+1. Build a `GameConfig`, set `houseRules.initialMoney` and `dice = new TestDice(rolls…)`; set any other [house rule](house-rules.md) the case is about
 2. Build `new GameState(List.of(new ScriptedClient(actions…), new ScriptedClient()), config)`; player 0 moves first
 3. Set board state directly: `BoardElement.setOwner`, `BoardElement.improvementAmt`, `Player.addMoney`, `Player.setPosition`
 4. Pick rolls that finish on a square with no effect unless the case is about that square; (4,6) from GO finishes on JAIL (just visiting) and passes only squares without `onPass` effects
@@ -42,7 +42,8 @@ flowchart LR
 
 ## Suites
 
-- [Mortgage](mortgage.md): `MortgageTest`, 20 cases
+- [Mortgage](mortgage.md): `MortgageTest`, 25 cases
+- [House rules](house-rules.md): `HouseRulesTest`, 7 cases
 - [Dice](dice.md): `RandomDiceTest`, 1 case
 
 ## Related issues

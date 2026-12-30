@@ -51,7 +51,7 @@ public class GameState implements Serializable {
 
 		players = new Player[clients.size()];
 		for(int i = 0; i < clients.size(); i++)
-			players[i] = new Player(clients.get(i), config.initialMoney, i);
+			players[i] = new Player(clients.get(i), config.houseRules.initialMoney, i);
 
 		for(Player player : players) {
 			player.setPosition(BoardPosition.GO, this);
@@ -217,6 +217,8 @@ public class GameState implements Serializable {
 			player.addMoney(logic.costPerHouse / IMPROVEMENT_REFUND_DIVISOR);
 			element.improvementAmt--;
 			broadcast(player.getIcon() + " downgraded " + element.position.niceName + " for $" + (logic.costPerHouse / IMPROVEMENT_REFUND_DIVISOR));
+		} else if(element.improvementAmt == 0 && !config.houseRules.mortgageWithHousesInGroup && isGroupImproved(element.position)) {
+			player.controller.sendMessage("Sell every house in the colour group before mortgaging " + element.position.niceName);
 		} else if(element.improvementAmt == 0) {
 			player.addMoney(purchasable.mortgageValue());
 			element.improvementAmt = MORTGAGE_IMPROVEMENT_AMOUNT;
@@ -448,6 +450,18 @@ public class GameState implements Serializable {
 	public boolean isGroupMortgaged(BoardPosition queryPosition) {
 		for(BoardPosition position : queryPosition.colorGroup()) {
 			if(getBoardElement(position).isMortgaged()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * @return true if any street in the colour group of queryPosition holds houses
+	 */
+	public boolean isGroupImproved(BoardPosition queryPosition) {
+		for(BoardPosition position : queryPosition.colorGroup()) {
+			if(getBoardElement(position).improvementAmt > 0) {
 				return true;
 			}
 		}

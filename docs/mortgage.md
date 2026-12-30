@@ -13,6 +13,7 @@ Owners of any purchasable property (street, railroad, utility) mortgage it for c
 - A mortgaged property charges no rent; a mortgaged railroad still counts toward its owner's railroad rent
 - Railroads and utilities never hold houses
 - A street cannot be built on while any property in its colour group is mortgaged (`GameState.isGroupMortgaged`)
+- A street cannot be mortgaged while any street in its colour group holds houses (`GameState.isGroupImproved`), unless the house rule `mortgageWithHousesInGroup` is on (see [house rules](house-rules.md)); its own houses are sold first, one per action
 - State lives in `BoardElement.improvementAmt`: −1 ::= mortgaged, 0 ::= unimproved, 1–5 ::= houses
 
 | Property | Mortgage value | Lift cost |
@@ -39,7 +40,9 @@ flowchart TD
     D -- "false: degradeProperty" --> H{"street with houses?"}
     H -- yes --> H1["refund costPerHouse / 2, −1 house"]
     H -- no --> I{"unimproved?"}
-    I -- yes --> I1["receive mortgageValue, set to −1"]
+    I -- yes --> J{"group holds houses, mortgageWithHousesInGroup off?"}
+    J -- yes --> X6["message: sell every house in the colour group"]
+    J -- no --> I1["receive mortgageValue, set to −1"]
     I -- no --> X5["message: cannot degrade"]
 ```
 
@@ -91,7 +94,7 @@ K. A mortgaged railroad counts toward railroad rent
 L. A mortgaged railroad charges no rent
   * Q owns Reading Railroad at 0 and Pennsylvania Railroad at −1, P $500, Q $500 | P ends a move on Pennsylvania → P $500, Q $500
   * 15. `mortgagedRailroadChargesNoRent`
-M. Street house rules
+M. Building and selling houses on streets
   * M1. P owns Mediterranean and Baltic at 0, P $500 | build Mediterranean → P $450, Mediterranean at 1
   * M2. P owns Mediterranean at 1 and Baltic at 0, P $500 | mortgage Mediterranean → P $525, Mediterranean at 0
   * M3. P owns Mediterranean and Baltic at 0, P $500 | mortgage Mediterranean → P $530, Mediterranean at −1
@@ -103,13 +106,23 @@ M. Street house rules
 N. No building while the colour group holds a mortgage
   * P owns Mediterranean at 0 and Baltic at −1, P $500 | build Mediterranean → P $500, Mediterranean at 0
   * 20. `noBuildWhileGroupMortgaged`
+O. No mortgage while the colour group holds houses
+  * O1. P owns Mediterranean at 0 and Baltic at 1, P $500 | mortgage Mediterranean → P $500, Mediterranean at 0
+  * O2. P owns Oriental at 0, Vermont at 0 and Connecticut at 1, P $500 | mortgage Oriental → P $500, Oriental at 0
+  * 21. `noMortgageWhileGroupHasHouses` (O1)
+  * 22. `noMortgageWhileThreeStreetGroupHasHouses` (O2)
+P. Selling a house is unaffected by houses elsewhere in the group
+  * P owns Mediterranean at 1 and Baltic at 1, P $500 | mortgage Mediterranean → P $525, Mediterranean at 0
+  * 23. `sellHouseBesideHouses`
+Q. Mortgage once every house in the group is sold
+  * P owns Mediterranean at 0 and Baltic at 1, P $500 | mortgage Baltic, then mortgage Mediterranean → P $555, Baltic at 0, Mediterranean at −1
+  * 24. `mortgageAfterSellingGroupHouses`
+R. House rule `mortgageWithHousesInGroup` allows a mortgage while the group holds houses (see [house rules](house-rules.md))
+  * `houseRules.mortgageWithHousesInGroup = true`, P owns Mediterranean at 0 and Baltic at 1, P $500 | mortgage Mediterranean → P $530, Mediterranean at −1
+  * 25. `houseRuleAllowsMortgageWithHousesInGroup`
 
 ## Design notes
 
 - Mortgage value and lift cost are default methods on `Purchasable`, so streets, railroads and utilities share one formula and a client can show the cost before acting
 - The `Purchasable` guard replaced an `instanceof StandardLogic` guard, which rejected railroads and utilities with "can never be improved". House building still requires `StandardLogic`, which is what keeps railroads and utilities at 0 or −1
 - The GUI needed no change: the improve dialog already lists every owned position, and `BoardElementVisual` shows 🔐 for any mortgaged purchasable
-
-## Related issues
-
-- [Mortgage with houses in group](issues/mortgage-with-houses-in-group.md)

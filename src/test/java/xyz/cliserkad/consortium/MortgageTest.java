@@ -35,8 +35,14 @@ public class MortgageTest {
 	 * Builds a two player game. P rolls once, then sends the actions before ending the turn
 	 */
 	private void newGame(final Duo<Integer, Integer> roll, final PlayerAction... actions) {
-		final GameConfig config = new GameConfig();
-		config.initialMoney = INITIAL_MONEY;
+		newGame(new GameConfig(), roll, actions);
+	}
+
+	/**
+	 * Builds a two player game from the given config, for cases that set house rules
+	 */
+	private void newGame(final GameConfig config, final Duo<Integer, Integer> roll, final PlayerAction... actions) {
+		config.houseRules.initialMoney = INITIAL_MONEY;
 		config.dice = new TestDice(roll);
 		state = new GameState(List.of(new ScriptedClient(actions), new ScriptedClient()), config);
 		p = state.getPlayers()[0];
@@ -319,6 +325,75 @@ public class MortgageTest {
 		state.nextTurn();
 		assertEquals(500, p.getMoney());
 		assertEquals(0, improvementAmt(MEDITERRANEAN_AVENUE));
+	}
+
+	/**
+	 * 21. O1: no mortgage while another street in the colour group holds a house
+	 */
+	@Test
+	void noMortgageWhileGroupHasHouses() {
+		newGame(GO_TO_JAIL, mortgage(MEDITERRANEAN_AVENUE));
+		own(p, MEDITERRANEAN_AVENUE, 0);
+		own(p, BALTIC_AVENUE, 1);
+		state.nextTurn();
+		assertEquals(500, p.getMoney());
+		assertEquals(0, improvementAmt(MEDITERRANEAN_AVENUE));
+	}
+
+	/**
+	 * 22. O2: no mortgage while any street in a three street colour group holds a house
+	 */
+	@Test
+	void noMortgageWhileThreeStreetGroupHasHouses() {
+		newGame(GO_TO_JAIL, mortgage(ORIENTAL_AVENUE));
+		own(p, ORIENTAL_AVENUE, 0);
+		own(p, VERMONT_AVENUE, 0);
+		own(p, CONNECTICUT_AVENUE, 1);
+		state.nextTurn();
+		assertEquals(500, p.getMoney());
+		assertEquals(0, improvementAmt(ORIENTAL_AVENUE));
+	}
+
+	/**
+	 * 23. P: selling a house is unaffected by houses elsewhere in the colour group
+	 */
+	@Test
+	void sellHouseBesideHouses() {
+		newGame(GO_TO_JAIL, mortgage(MEDITERRANEAN_AVENUE));
+		own(p, MEDITERRANEAN_AVENUE, 1);
+		own(p, BALTIC_AVENUE, 1);
+		state.nextTurn();
+		assertEquals(525, p.getMoney());
+		assertEquals(0, improvementAmt(MEDITERRANEAN_AVENUE));
+	}
+
+	/**
+	 * 24. Q: mortgage once every house in the colour group is sold
+	 */
+	@Test
+	void mortgageAfterSellingGroupHouses() {
+		newGame(GO_TO_JAIL, mortgage(BALTIC_AVENUE), mortgage(MEDITERRANEAN_AVENUE));
+		own(p, MEDITERRANEAN_AVENUE, 0);
+		own(p, BALTIC_AVENUE, 1);
+		state.nextTurn();
+		assertEquals(555, p.getMoney());
+		assertEquals(0, improvementAmt(BALTIC_AVENUE));
+		assertEquals(MORTGAGED, improvementAmt(MEDITERRANEAN_AVENUE));
+	}
+
+	/**
+	 * 25. R: house rule mortgageWithHousesInGroup allows a mortgage while the colour group holds houses
+	 */
+	@Test
+	void houseRuleAllowsMortgageWithHousesInGroup() {
+		final GameConfig config = new GameConfig();
+		config.houseRules.mortgageWithHousesInGroup = true;
+		newGame(config, GO_TO_JAIL, mortgage(MEDITERRANEAN_AVENUE));
+		own(p, MEDITERRANEAN_AVENUE, 0);
+		own(p, BALTIC_AVENUE, 1);
+		state.nextTurn();
+		assertEquals(530, p.getMoney());
+		assertEquals(MORTGAGED, improvementAmt(MEDITERRANEAN_AVENUE));
 	}
 
 }

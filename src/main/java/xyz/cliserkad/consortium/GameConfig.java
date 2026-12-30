@@ -1,8 +1,14 @@
 package xyz.cliserkad.consortium;
 
+import com.google.gson.annotations.JsonAdapter;
+
 public class GameConfig {
 
-	public int initialMoney = 800;
+	@JsonAdapter(
+		value = HouseRules.OfficialWhenNull.class,
+		nullSafe = false
+	)
+	public HouseRules houseRules = new HouseRules();
 	public int minimumBid = 10;
 	public float startingBidFactor = 0.33f;
 	/**
