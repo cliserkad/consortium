@@ -38,4 +38,5 @@ java -jar consortium.jar
 
 - [Mortgage](docs/mortgage.md): mortgaging and lifting mortgages on streets, railroads and utilities
 - [Testing](docs/testing.md): running the suite and writing cases
+- [Version info](docs/version-info.md): git and build details compiled into `Version`, and how commit messages are escaped
 - [Issues](docs/issues/): known defects, one per file

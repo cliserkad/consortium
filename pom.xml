@@ -89,6 +89,57 @@
 						${project.build.outputDirectory}/git.properties
 					</generateGitPropertiesFilename>
 					<commitIdGenerationMode>full</commitIdGenerationMode>
+					<!-- Version.java puts these values inside Java string literals -->
+					<replacementProperties>
+						<replacementProperty>
+							<property>git.commit.message.full</property>
+							<token>\</token>
+							<value>\\</value>
+							<regex>false</regex>
+						</replacementProperty>
+						<replacementProperty>
+							<property>git.commit.message.full</property>
+							<token>"</token>
+							<value>\"</value>
+							<regex>false</regex>
+						</replacementProperty>
+						<replacementProperty>
+							<property>git.commit.message.full</property>
+							<token>\r</token>
+							<value>\\r</value>
+							<regex>true</regex>
+						</replacementProperty>
+						<replacementProperty>
+							<property>git.commit.message.full</property>
+							<token>\n</token>
+							<value>\\n</value>
+							<regex>true</regex>
+						</replacementProperty>
+						<replacementProperty>
+							<property>git.commit.message.short</property>
+							<token>\</token>
+							<value>\\</value>
+							<regex>false</regex>
+						</replacementProperty>
+						<replacementProperty>
+							<property>git.commit.message.short</property>
+							<token>"</token>
+							<value>\"</value>
+							<regex>false</regex>
+						</replacementProperty>
+						<replacementProperty>
+							<property>git.commit.message.short</property>
+							<token>\r</token>
+							<value>\\r</value>
+							<regex>true</regex>
+						</replacementProperty>
+						<replacementProperty>
+							<property>git.commit.message.short</property>
+							<token>\n</token>
+							<value>\\n</value>
+							<regex>true</regex>
+						</replacementProperty>
+					</replacementProperties>
 				</configuration>
 			</plugin>
 			<plugin>
