@@ -36,6 +36,7 @@ java -jar consortium.jar
 
 ## Docs
 
+- [Dice](docs/dice.md): how rolls are made, and the range each die covers
 - [Mortgage](docs/mortgage.md): mortgaging and lifting mortgages on streets, railroads and utilities
 - [Testing](docs/testing.md): running the suite and writing cases
 - [Version info](docs/version-info.md): git and build details compiled into `Version`, and how commit messages are escaped

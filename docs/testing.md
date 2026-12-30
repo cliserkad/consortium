@@ -14,7 +14,7 @@ mvn verify           # cases + spotless:check
 
 ## Harness
 
-Cases drive the real turn flow through the public `GameState.nextTurn()`; no private method is opened for tests.
+Game rule cases drive the real turn flow through the public `GameState.nextTurn()`; no private method is opened for tests. `RandomDiceTest` calls `RandomDice` directly, because those cases replace it with `TestDice`.
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
 - [TestDice](../src/test/java/xyz/cliserkad/consortium/TestDice.java): returns the given rolls in order, and throws when asked for one more (for example after unexpected doubles)
 - [ScriptedClient](../src/test/java/xyz/cliserkad/consortium/ScriptedClient.java): answers the end-of-turn prompt with its queued actions, then `EndTurnAction`; declares bankruptcy when in debt, so a case that leaves money below zero finishes instead of looping; declines every other prompt
 - `GameState` gives each `Player` its index in the client list, so any number of games can be built in one JVM
-- `src/test/resources/junit-platform.properties`: 10 s default timeout per case
+- `src/test/resources/junit-platform.properties`: 10 s default timeout per case, in `SAME_THREAD` mode: it only interrupts the case, so a loop must check `Thread.currentThread().isInterrupted()` to end at 10 s instead of hanging (see [the timeout issue](issues/test-timeout-does-not-stop-loops.md))
 
 ## Writing a case
 
@@ -43,8 +43,9 @@ flowchart LR
 ## Suites
 
 - [Mortgage](mortgage.md): `MortgageTest`, 20 cases
+- [Dice](dice.md): `RandomDiceTest`, 1 case
 
 ## Related issues
 
 - [smp leaks JUnit](issues/smp-leaks-junit.md): `pom.xml` excludes `junit-jupiter-api` from `smp` until it is fixed
-- [Dice never roll six](issues/dice-never-roll-six.md)
+- [The default test timeout does not stop a CPU-bound loop](issues/test-timeout-does-not-stop-loops.md)

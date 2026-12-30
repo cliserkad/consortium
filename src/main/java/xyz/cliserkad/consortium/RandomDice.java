@@ -11,7 +11,7 @@ public class RandomDice implements Dice {
 
 	@Override
 	public Duo<Integer, Integer> roll() {
-		return new Duo<>(RANDOM.nextInt(DICE_MIN, DICE_MAX), RANDOM.nextInt(DICE_MIN, DICE_MAX));
+		return new Duo<>(RANDOM.nextInt(DICE_MIN, DICE_MAX + 1), RANDOM.nextInt(DICE_MIN, DICE_MAX + 1));
 	}
 
 }
